@@ -23,11 +23,9 @@ export default function App() {
   };
   const TIMEOUT_MINUTES = 2.5;
   useSessionTimeout(() => {
-    if (user) {
-      handleLogout();
-      alert("You have been logged out due to inactivity.");
-    }
-  }, TIMEOUT_MINUTES);
+    handleLogout();
+    alert("You have been logged out due to inactivity.");
+  }, TIMEOUT_MINUTES, Boolean(user));
 
   const handleLogout = () => {
     localStorage.removeItem("token");
