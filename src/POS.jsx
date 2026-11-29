@@ -133,6 +133,16 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   }, [cart]);
 
   useEffect(() => {
+    const syncProductClicks = (event) => {
+      if (event.key !== "product_clicks" && event.key !== null) return;
+      try { setClicks(JSON.parse(event.newValue || "{}")); }
+      catch { setClicks({}); }
+    };
+    window.addEventListener("storage", syncProductClicks);
+    return () => window.removeEventListener("storage", syncProductClicks);
+  }, []);
+
+  useEffect(() => {
     sessionStorage.setItem("vendaura_splits", JSON.stringify(splits));
   }, [splits]);
 
@@ -275,12 +285,25 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
     localStorage.removeItem("product_clicks");
   };
 
-  const removeFromCart = (id) => setCart(c => c.filter(i => i.product_id !== id));
-  const updateQty = (id, delta) => setCart(c => c.map(i => {
+  const clearCartItems = () => {
+    setCart([]);
+    resetClicks();
+  };
+
+  const removeFromCart = (id) => {
+    const remaining = cart.filter(i => i.product_id !== id);
+    setCart(remaining);
+    if (!remaining.length) resetClicks();
+  };
+  const updateQty = (id, delta) => {
+    const removesLastItem = cart.length === 1 && cart[0].product_id === id && cart[0].quantity + delta <= 0;
+    setCart(c => c.map(i => {
     if (i.product_id !== id) return i;
     const q = i.quantity + delta;
     return q <= 0 ? null : { ...i, quantity: q, subtotal: q * i.price };
-  }).filter(Boolean));
+    }).filter(Boolean));
+    if (removesLastItem) resetClicks();
+  };
 
   const total        = cart.reduce((s, i) => s + i.subtotal, 0);
   const tableAgeMin  = (iso) => Math.max(0, Math.floor((nowTs - new Date(iso).getTime()) / 60000));
@@ -305,8 +328,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
 
   const clearCart = () => {
     if (!window.confirm("Clear the cart?")) return;
-    setCart([]);
-    resetClicks();
+    clearCartItems();
     resetPayment();
   };
 
@@ -365,7 +387,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   };
 
   const clearActiveOrder = () => {
-    setActiveOrder(null); setCart([]); resetPayment(); setMessage(""); setShowTableEdit(false);
+    setActiveOrder(null); clearCartItems(); resetPayment(); setMessage(""); setShowTableEdit(false);
   };
 
   const saveTable = () => {
@@ -384,9 +406,8 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
         total
       });
       printOrder({ order_number: res.data.order_number, table_name: name, waiter_name: user.name, created_at: new Date().toISOString(), items: cart, total });
-      resetClicks();
       setMessage(`Saved as ${name}!`);
-      setCart([]); setActiveOrder(null); setShowPinModal(false); fetchOrders();
+      clearCartItems(); setActiveOrder(null); setShowPinModal(false); fetchOrders();
     } catch { setMessage("Failed to save table. Check the connection and try again."); }
     finally { endWrite(); }
   };
@@ -401,14 +422,13 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
         total
       });
       printOrder({ order_number: activeOrder.order_number, table_name: activeOrder.table_name, waiter_name: user.name, created_at: new Date().toISOString(), items: cart, total });
-      resetClicks();
       if (wasSubmitted) {
-        setCart([]); setActiveOrder(null); setShowTableEdit(false);
+        clearCartItems(); setActiveOrder(null); setShowTableEdit(false);
         setMessage(`${activeOrder.table_name} updated — logging out`);
         setTimeout(() => onLogout(), 1500);
       } else {
         setMessage(`${activeOrder.table_name} updated!`);
-        setCart([]); setActiveOrder(null); setShowTableEdit(false); fetchOrders();
+        clearCartItems(); setActiveOrder(null); setShowTableEdit(false); fetchOrders();
       }
     } catch { setMessage("Failed to update the table. Check the connection and try again."); }
     finally { endWrite(); }
@@ -439,7 +459,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       setMessage("Payment submitted! Awaiting cashier confirmation.");
       const sid = activeOrder.id;
       setPendingOrders(prev => prev.filter(o => o.id !== sid));
-      resetPayment(); setActiveOrder(null); setShowPayModal(false); setCart([]); setCartOpen(false); setShowTableEdit(false);
+      resetPayment(); setActiveOrder(null); setShowPayModal(false); clearCartItems(); setCartOpen(false); setShowTableEdit(false);
       fetchProducts();
       setTimeout(() => fetchOrders(), 1500);
     } catch { setMessage("Payment submission failed. Check the connection before retrying."); }
@@ -457,8 +477,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       const res    = await api.post("/sales/", { items: cart, amount_paid: paid, payment_method: method, splits });
       const r      = { items: cart, total, amountPaid: paid, change: res.data.change_due, cashier: user.name, paymentMethod: method, splits, date: new Date().toLocaleString() };
       setReceipt(r);
-      resetClicks();
-      setCart([]); setCartOpen(false); resetPayment(); fetchProducts();
+      clearCartItems(); setCartOpen(false); resetPayment(); fetchProducts();
       import("./print").then(m => m.printReceipt(r));
     } catch { setMessage("Sale could not be confirmed. Check Bills or sales history before retrying."); }
     finally { endWrite(); }
