@@ -121,6 +121,8 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const [noteModal,       setNoteModal]       = useState(null);
   const [noteText,        setNoteText]        = useState("");
   const [scanValue,       setScanValue]       = useState("");
+  const [writeBusy,       setWriteBusy]       = useState(false);
+  const writeBusyRef = useRef(false);
   const receiptRef = useRef();
   const scanRef    = useRef(null);
   const searchRef  = useRef(null);
@@ -289,9 +291,22 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const oldestMin    = pendingOrders.reduce((m, o) => Math.max(m, tableAgeMin(o.created_at)), 0);
   const resetPayment = () => setSplits([{ method: "cash", amount: "", ref: "" }]);
 
+  const beginWrite = () => {
+    if (writeBusyRef.current) return false;
+    writeBusyRef.current = true;
+    setWriteBusy(true);
+    return true;
+  };
+
+  const endWrite = () => {
+    writeBusyRef.current = false;
+    setWriteBusy(false);
+  };
+
   const clearCart = () => {
     if (!window.confirm("Clear the cart?")) return;
     setCart([]);
+    resetClicks();
     resetPayment();
   };
 
@@ -359,6 +374,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   };
 
   const confirmSaveTable = async () => {
+    if (!beginWrite()) return;
     const name = `Table ${getNextTableNumber()}`;
     try {
       const res = await api.post("/orders/", {
@@ -371,11 +387,13 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       resetClicks();
       setMessage(`Saved as ${name}!`);
       setCart([]); setActiveOrder(null); setShowPinModal(false); fetchOrders();
-    } catch { setMessage("Failed to save table"); }
+    } catch { setMessage("Failed to save table. Check the connection and try again."); }
+    finally { endWrite(); }
   };
 
   const updateTable = async () => {
     if (!cart.length) return setMessage("Cart is empty!");
+    if (!beginWrite()) return;
     const wasSubmitted = activeOrder.status === "submitted";
     try {
       await api.put(`/orders/${activeOrder.id}`, {
@@ -392,7 +410,8 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
         setMessage(`${activeOrder.table_name} updated!`);
         setCart([]); setActiveOrder(null); setShowTableEdit(false); fetchOrders();
       }
-    } catch { setMessage("Failed to update"); }
+    } catch { setMessage("Failed to update the table. Check the connection and try again."); }
+    finally { endWrite(); }
   };
 
   const validatePayment = (orderTotal) => {
@@ -413,6 +432,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   };
 
   const confirmSubmitPayment = async () => {
+    if (!beginWrite()) return;
     try {
       const method = splits.length === 1 ? splits[0].method : "split";
       await api.post(`/orders/${activeOrder.id}/submit`, { payment_method: method, splits });
@@ -422,13 +442,15 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       resetPayment(); setActiveOrder(null); setShowPayModal(false); setCart([]); setCartOpen(false); setShowTableEdit(false);
       fetchProducts();
       setTimeout(() => fetchOrders(), 1500);
-    } catch { setMessage("Submission failed!"); }
+    } catch { setMessage("Payment submission failed. Check the connection before retrying."); }
+    finally { endWrite(); }
   };
 
   const handleCheckout = async () => {
     if (!cart.length) return setMessage("Cart is empty!");
     const err = validatePayment(total);
     if (err) return setMessage(err);
+    if (!beginWrite()) return;
     try {
       const paid   = splits.reduce((a, s) => a + (parseFloat(s.amount) || 0), 0);
       const method = splits.length === 1 ? splits[0].method : "split";
@@ -438,7 +460,8 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       resetClicks();
       setCart([]); setCartOpen(false); resetPayment(); fetchProducts();
       import("./print").then(m => m.printReceipt(r));
-    } catch { setMessage("Sale failed!"); }
+    } catch { setMessage("Sale could not be confirmed. Check Bills or sales history before retrying."); }
+    finally { endWrite(); }
   };
 
   const handlePinEntry = async (k) => {
@@ -635,7 +658,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
                   ))}
                   <div className="total-row"><span>Total</span><span className="total-amount">{fmtKsh(total)}</span></div>
                   <div className="edit-actions">
-                    <button className="btn btn-success" style={{flex:1}} onClick={updateTable}><RefreshCw size={14}/> Update</button>
+                    <button className="btn btn-success" style={{flex:1}} onClick={updateTable} disabled={writeBusy}><RefreshCw size={14}/> {writeBusy ? "Saving…" : "Update"}</button>
                     <button className="btn btn-primary" style={{flex:1}} onClick={() => setShowPayModal(true)}><CreditCard size={14}/> Submit</button>
                   </div>
                 </div>
@@ -823,16 +846,16 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
               </div>
               {activeOrder ? (
                 <div className="cart-actions-row">
-                  <button className="btn btn-outline-green" onClick={updateTable}><RefreshCw size={14}/> Update Table</button>
-                  <button className="btn btn-primary" onClick={() => setShowPayModal(true)}><CreditCard size={14}/> Submit Payment</button>
+                  <button className="btn btn-outline-green" onClick={updateTable} disabled={writeBusy}><RefreshCw size={14}/> Update Table</button>
+                  <button className="btn btn-primary" onClick={() => setShowPayModal(true)} disabled={writeBusy}><CreditCard size={14}/> Submit Payment</button>
                 </div>
               ) : (
                 <>
                   {canTakePayment && <SplitFields splits={splits} setSplits={setSplits} orderTotal={total} />}
                   <div className="cart-actions-row">
-                    <button className="btn btn-secondary" onClick={saveTable}><Save size={14}/> Save Table</button>
+                    <button className="btn btn-secondary" onClick={saveTable} disabled={writeBusy}><Save size={14}/> Save Table</button>
                     {canTakePayment && (
-                      <button className="btn btn-primary" onClick={handleCheckout}><BadgeCheck size={14}/> Complete Sale</button>
+                      <button className="btn btn-primary" onClick={handleCheckout} disabled={writeBusy}><BadgeCheck size={14}/> {writeBusy ? "Processing…" : "Complete Sale"}</button>
                     )}
                   </div>
                 </>
@@ -877,7 +900,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
             <SplitFields splits={splits} setSplits={setSplits} orderTotal={activeOrder.total} />
             {message && <div className="message message-error">{message}</div>}
             <div className="modal-actions">
-              <button className="btn btn-primary" style={{flex:1}} onClick={submitPayment}><CreditCard size={14}/> Submit</button>
+              <button className="btn btn-primary" style={{flex:1}} onClick={submitPayment} disabled={writeBusy}><CreditCard size={14}/> {writeBusy ? "Submitting…" : "Submit"}</button>
               <button className="btn btn-ghost"   style={{flex:1}} onClick={() => { setShowPayModal(false); resetPayment(); setMessage(""); }}>Cancel</button>
             </div>
           </div>
