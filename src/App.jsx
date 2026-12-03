@@ -13,6 +13,7 @@ const Manager    = lazy(() => import("./Manager"));
 
 export default function App() {
   const [user, setUser] = useState(() => {
+    clearPosSession(sessionStorage);
     try { return JSON.parse(localStorage.getItem("user")); }
     catch { return null; }
   });

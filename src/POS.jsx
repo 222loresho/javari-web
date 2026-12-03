@@ -265,6 +265,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
 
   const clearCartItems = () => {
     setCart([]);
+    sessionStorage.removeItem("vendaura_cart");
   };
 
   const removeFromCart = (id) => {
