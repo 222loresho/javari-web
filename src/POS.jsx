@@ -2,9 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import api from "./api";
 import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
-import { selectedProductQuantity } from "./productSelection";
 import { clearLegacyProductClicks } from "./posSession";
-import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, MousePointerClick, ScanLine, Trash2 } from "lucide-react";
+import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, ScanLine, Trash2 } from "lucide-react";
 
 
 /* ── SplitFields — standalone to prevent re-render keypad loss ─────────── */
@@ -759,17 +758,11 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
               {filteredProducts.map(p => {
                 const img = productImage(p);
                 const showPh = !img || imgErrors[p.id];
-                const selectedQuantity = selectedProductQuantity(cart, p.id);
                 return (
                 <div key={p.id} className="product-card" onClick={() => addToCart(p)} title={p.barcode ? `Barcode ${p.barcode}` : undefined}>
                   <div className="product-media">
                     {showPh && <span className="product-ph">{monogram(p.name)}</span>}
                     {img && !imgErrors[p.id] && <img src={img} alt="" loading="lazy" onError={() => setImgErrors(prev => ({ ...prev, [p.id]: true }))} />}
-                    {selectedQuantity > 0 && (
-                      <span className="product-clicks" title={`${selectedQuantity} in cart`}>
-                        <MousePointerClick size={11}/> {selectedQuantity}
-                      </span>
-                    )}
                     {p.stock === 0 && <span className="product-soldout">Out</span>}
                   </div>
                   <div className="product-body">
