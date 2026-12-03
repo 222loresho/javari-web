@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import api from "./api";
 import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
+import { selectedProductQuantity } from "./productSelection";
 import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, MousePointerClick, ScanLine, Trash2 } from "lucide-react";
 
 
@@ -101,9 +102,6 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const [search,          setSearch]          = useState("");
   const [selectedCat,     setSelectedCat]     = useState("");
   const [imgErrors,       setImgErrors]       = useState({});
-  const [clicks,          setClicks]          = useState(() => {
-    try { return JSON.parse(localStorage.getItem("product_clicks")) || {}; } catch { return {}; }
-  });
   const [pendingOrders,   setPendingOrders]   = useState([]);
   const [submittedOrders, setSubmittedOrders] = useState([]);
   const [activeOrder,     setActiveOrder]     = useState(null);
@@ -131,16 +129,6 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   useEffect(() => {
     sessionStorage.setItem("vendaura_cart", JSON.stringify(cart));
   }, [cart]);
-
-  useEffect(() => {
-    const syncProductClicks = (event) => {
-      if (event.key !== "product_clicks" && event.key !== null) return;
-      try { setClicks(JSON.parse(event.newValue || "{}")); }
-      catch { setClicks({}); }
-    };
-    window.addEventListener("storage", syncProductClicks);
-    return () => window.removeEventListener("storage", syncProductClicks);
-  }, []);
 
   useEffect(() => {
     sessionStorage.setItem("vendaura_splits", JSON.stringify(splits));
@@ -273,40 +261,22 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
         ? { ...i, quantity: i.quantity + 1, subtotal: (i.quantity + 1) * i.price } : i);
       return [...prev, { product_id: product.id, product_name: product.name, price: product.price, quantity: 1, subtotal: product.price, unit: product.unit || "pc" }];
     });
-    setClicks(prev => {
-      const next = { ...prev, [product.id]: (prev[product.id] || 0) + 1 };
-      localStorage.setItem("product_clicks", JSON.stringify(next));
-      return next;
-    });
   };
-
-  const resetClicks = () => {
-    setClicks({});
-    localStorage.removeItem("product_clicks");
-  };
-
-  useEffect(() => {
-    if (cart.length === 0) resetClicks();
-  }, [cart.length]);
 
   const clearCartItems = () => {
     setCart([]);
-    resetClicks();
   };
 
   const removeFromCart = (id) => {
     const remaining = cart.filter(i => i.product_id !== id);
     setCart(remaining);
-    if (!remaining.length) resetClicks();
   };
   const updateQty = (id, delta) => {
-    const removesLastItem = cart.length === 1 && cart[0].product_id === id && cart[0].quantity + delta <= 0;
     setCart(c => c.map(i => {
     if (i.product_id !== id) return i;
     const q = i.quantity + delta;
     return q <= 0 ? null : { ...i, quantity: q, subtotal: q * i.price };
     }).filter(Boolean));
-    if (removesLastItem) resetClicks();
   };
 
   const total        = cart.reduce((s, i) => s + i.subtotal, 0);
@@ -786,14 +756,15 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
               {filteredProducts.map(p => {
                 const img = productImage(p);
                 const showPh = !img || imgErrors[p.id];
+                const selectedQuantity = selectedProductQuantity(cart, p.id);
                 return (
                 <div key={p.id} className="product-card" onClick={() => addToCart(p)} title={p.barcode ? `Barcode ${p.barcode}` : undefined}>
                   <div className="product-media">
                     {showPh && <span className="product-ph">{monogram(p.name)}</span>}
                     {img && !imgErrors[p.id] && <img src={img} alt="" loading="lazy" onError={() => setImgErrors(prev => ({ ...prev, [p.id]: true }))} />}
-                    {clicks[p.id] > 0 && (
-                      <span className="product-clicks" title={`Added ${clicks[p.id]} time${clicks[p.id] === 1 ? "" : "s"}`}>
-                        <MousePointerClick size={11}/> {clicks[p.id]}
+                    {selectedQuantity > 0 && (
+                      <span className="product-clicks" title={`${selectedQuantity} in cart`}>
+                        <MousePointerClick size={11}/> {selectedQuantity}
                       </span>
                     )}
                     {p.stock === 0 && <span className="product-soldout">Out</span>}
