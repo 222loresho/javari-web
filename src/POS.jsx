@@ -285,6 +285,10 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
     localStorage.removeItem("product_clicks");
   };
 
+  useEffect(() => {
+    if (cart.length === 0) resetClicks();
+  }, [cart.length]);
+
   const clearCartItems = () => {
     setCart([]);
     resetClicks();
