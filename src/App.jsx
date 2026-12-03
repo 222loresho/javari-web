@@ -6,6 +6,7 @@ import CashierBills from "./CashierBills";
 import TillSetup from "./TillSetup";
 import { setPrintVenue } from "./print";
 import useSessionTimeout from "./useSessionTimeout";
+import { clearPosSession } from "./posSession";
 
 const SuperAdmin = lazy(() => import("./SuperAdmin"));
 const Manager    = lazy(() => import("./Manager"));
@@ -18,6 +19,7 @@ export default function App() {
   const [view, setView] = useState("default");
 
   const handleLogin  = (u) => {
+    clearPosSession(sessionStorage);
     setUser(u);
     setView(u.role === "super_admin" ? "default" : "pos");
   };
@@ -28,6 +30,7 @@ export default function App() {
   }, TIMEOUT_MINUTES, Boolean(user));
 
   const handleLogout = () => {
+    clearPosSession(sessionStorage);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("userpin");
