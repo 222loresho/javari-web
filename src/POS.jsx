@@ -855,6 +855,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
           <button className="cart-fab" onClick={() => setCartOpen(true)}
             aria-label={`Open cart, ${cart.reduce((a,i) => a+i.quantity, 0)} items, ${fmtKsh(total)}`}>
             <ShoppingCart size={22}/>
+            <span className="cart-fab-badge">{cart.reduce((a,i) => a+i.quantity, 0)}</span>
           </button>
         )}
         </>
