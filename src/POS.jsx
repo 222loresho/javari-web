@@ -3,6 +3,7 @@ import api from "./api";
 import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
 import { selectedProductQuantity } from "./productSelection";
+import { clearLegacyProductClicks } from "./posSession";
 import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, MousePointerClick, ScanLine, Trash2 } from "lucide-react";
 
 
@@ -266,6 +267,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const clearCartItems = () => {
     setCart([]);
     sessionStorage.removeItem("vendaura_cart");
+    clearLegacyProductClicks(localStorage);
   };
 
   const removeFromCart = (id) => {
