@@ -274,7 +274,6 @@ body {
   .cart-panel.cart-open .cart-footer{padding-bottom:calc(13px + env(safe-area-inset-bottom));}
   .cart-fab{display:inline-flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:70;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;border:1px solid rgba(127,214,164,0.38);background:linear-gradient(160deg,var(--accent),var(--accent-hi));color:var(--on-accent);cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,0.45),0 0 20px var(--accent-glow);transition:transform 0.18s;}
   .cart-fab:active{transform:scale(0.94);}
-  .cart-fab-badge{position:absolute;top:-3px;right:-3px;min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:var(--red);color:#fff;border:2px solid var(--surface);font-family:'Outfit',sans-serif;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;}
 }
 
 .tables-view{padding:16px;}

@@ -1,9 +1,4 @@
-export function clearLegacyProductClicks(localStorage) {
-  localStorage?.removeItem("product_clicks");
-}
-
-export function clearPosSession(sessionStorage, localStorage) {
+export function clearPosSession(sessionStorage) {
   sessionStorage.removeItem("vendaura_cart");
   sessionStorage.removeItem("vendaura_splits");
-  clearLegacyProductClicks(localStorage);
 }

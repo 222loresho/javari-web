@@ -13,14 +13,14 @@ const Manager    = lazy(() => import("./Manager"));
 
 export default function App() {
   const [user, setUser] = useState(() => {
-    clearPosSession(sessionStorage, localStorage);
+    clearPosSession(sessionStorage);
     try { return JSON.parse(localStorage.getItem("user")); }
     catch { return null; }
   });
   const [view, setView] = useState("default");
 
   const handleLogin  = (u) => {
-    clearPosSession(sessionStorage, localStorage);
+    clearPosSession(sessionStorage);
     setUser(u);
     setView(u.role === "super_admin" ? "default" : "pos");
   };
@@ -31,7 +31,7 @@ export default function App() {
   }, TIMEOUT_MINUTES, Boolean(user));
 
   const handleLogout = () => {
-    clearPosSession(sessionStorage, localStorage);
+    clearPosSession(sessionStorage);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     localStorage.removeItem("userpin");

@@ -8,14 +8,11 @@ test("clears cart and payment state when starting a fresh POS login", () => {
     ["vendaura_splits", JSON.stringify([{ method: "cash", amount: "100" }])],
     ["unrelated-setting", "keep"]
   ]);
-  const localValues = new Map([["product_clicks", "{\"12\":3}"]]);
   const sessionStorage = { removeItem: key => sessionValues.delete(key) };
-  const localStorage = { removeItem: key => localValues.delete(key) };
 
-  clearPosSession(sessionStorage, localStorage);
+  clearPosSession(sessionStorage);
 
   assert.equal(sessionValues.has("vendaura_cart"), false);
   assert.equal(sessionValues.has("vendaura_splits"), false);
   assert.equal(sessionValues.get("unrelated-setting"), "keep");
-  assert.equal(localValues.has("product_clicks"), false);
 });
