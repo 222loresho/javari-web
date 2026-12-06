@@ -24,6 +24,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Avoid Workbox's Terser worker path, which exits before completing in Termux builds.
+        mode: "development",
         clientsClaim: true,
         skipWaiting: true,
         runtimeCaching: [
