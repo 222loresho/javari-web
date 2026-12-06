@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import api from "./api";
 import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
+import { addProductToCart, updateCartQuantity, removeCartItem, cartQuantity } from "./cart";
 import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, ScanLine, Trash2 } from "lucide-react";
 
 
@@ -254,12 +255,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   };
 
   const addToCart = (product) => {
-    setCart(prev => {
-      const ex = prev.find(i => i.product_id === product.id);
-      if (ex) return prev.map(i => i.product_id === product.id
-        ? { ...i, quantity: i.quantity + 1, subtotal: (i.quantity + 1) * i.price } : i);
-      return [...prev, { product_id: product.id, product_name: product.name, price: product.price, quantity: 1, subtotal: product.price, unit: product.unit || "pc" }];
-    });
+    setCart(prev => addProductToCart(prev, product));
   };
 
   const clearCartItems = () => {
@@ -268,15 +264,10 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   };
 
   const removeFromCart = (id) => {
-    const remaining = cart.filter(i => i.product_id !== id);
-    setCart(remaining);
+    setCart(current => removeCartItem(current, id));
   };
   const updateQty = (id, delta) => {
-    setCart(c => c.map(i => {
-    if (i.product_id !== id) return i;
-    const q = i.quantity + delta;
-    return q <= 0 ? null : { ...i, quantity: q, subtotal: q * i.price };
-    }).filter(Boolean));
+    setCart(current => updateCartQuantity(current, id, delta));
   };
 
   const total        = cart.reduce((s, i) => s + i.subtotal, 0);
@@ -755,10 +746,16 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
               )}
               {filteredProducts.map(p => {
                 const img = productImage(p);
+                const quantityInCart = cartQuantity(cart, p.id);
                 const showPh = !img || imgErrors[p.id];
                 return (
                 <div key={p.id} className="product-card" onClick={() => addToCart(p)} title={p.barcode ? `Barcode ${p.barcode}` : undefined}>
                   <div className="product-media">
+                    {quantityInCart > 0 && (
+                      <span className="product-cart-quantity" aria-label={`${quantityInCart} in cart`}>
+                        {quantityInCart}
+                      </span>
+                    )}
                     {showPh && <span className="product-ph">{monogram(p.name)}</span>}
                     {img && !imgErrors[p.id] && <img src={img} alt="" loading="lazy" onError={() => setImgErrors(prev => ({ ...prev, [p.id]: true }))} />}
                     {p.stock === 0 && <span className="product-soldout">Out</span>}
