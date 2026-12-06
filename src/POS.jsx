@@ -3,6 +3,7 @@ import api from "./api";
 import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
 import { addProductToCart, updateCartQuantity, removeCartItem, cartQuantity } from "./cart";
+import { POS_CART_STORAGE_KEY, clearPosCart } from "./posSession";
 import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, ScanLine, Trash2 } from "lucide-react";
 
 
@@ -86,7 +87,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const [products,        setProducts]        = useState([]);
   const [categories,      setCategories]      = useState([]);
   const [cart, setCart] = useState(() => {
-    try { return JSON.parse(sessionStorage.getItem("vendaura_cart") || "[]"); }
+    try { return JSON.parse(sessionStorage.getItem(POS_CART_STORAGE_KEY) || "[]"); }
     catch { return []; }
   });
   const [splits, setSplits] = useState(() => {
@@ -127,7 +128,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
   const canTakePayment = ["admin", "manager", "cashier"].includes(user.role);
 
   useEffect(() => {
-    sessionStorage.setItem("vendaura_cart", JSON.stringify(cart));
+    sessionStorage.setItem(POS_CART_STORAGE_KEY, JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
@@ -260,7 +261,7 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
 
   const clearCartItems = () => {
     setCart([]);
-    sessionStorage.removeItem("vendaura_cart");
+    clearPosCart(sessionStorage);
   };
 
   const removeFromCart = (id) => {
