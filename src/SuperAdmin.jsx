@@ -201,7 +201,9 @@ export default function SuperAdmin({ user, onLogout }) {
   };
 
   const deleteMarket = async (id) => {
-    if (!window.confirm("Delete this market? This cannot be undone.")) return;
+    const market = markets.find(m => m.id === id);
+    const name = market?.name || "this market";
+    if (!window.confirm(`Delete ${name} and all of its data?\n\nThis permanently deletes its users, products, categories, orders, and sales. This cannot be undone.`)) return;
     try { await api.delete(`/superadmin/markets/${id}`); toast("Deleted!"); fetchAll(); }
     catch(e) { toast(e.response?.data?.error||"Failed","error"); }
   };
