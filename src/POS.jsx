@@ -4,6 +4,7 @@ import { fmtKsh } from "./format";
 import { productImage, monogram } from "./menuImages";
 import { addProductToCart, updateCartQuantity, removeCartItem, cartQuantity } from "./cart";
 import { POS_CART_STORAGE_KEY, clearPosCart } from "./posSession";
+import { printBill as printBillReceipt, printOrder as printOrderReceipt, printReceipt as printSaleReceipt } from "./print";
 import { ShoppingCart, Armchair, ReceiptText, LogOut, Users, User, Clock, Printer, CreditCard, Save, RefreshCw, BadgeCheck, ClipboardList, StickyNote, X, Pencil, Inbox, CheckCircle2, Lock, AlertTriangle, XCircle, Search, LayoutDashboard, ScanLine, Trash2 } from "lucide-react";
 
 
@@ -441,10 +442,10 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
       const paid   = splits.reduce((a, s) => a + (parseFloat(s.amount) || 0), 0);
       const method = splits.length === 1 ? splits[0].method : "split";
       const res    = await api.post("/sales/", { items: cart, amount_paid: paid, payment_method: method, splits });
-      const r      = { items: cart, total, amountPaid: paid, change: res.data.change_due, cashier: user.name, paymentMethod: method, splits, date: new Date().toLocaleString() };
+      const r      = { items: cart, total, amountPaid: paid, change: res.data.change_due, reference: res.data.sale_number || res.data.order_number || res.data.id, cashier: user.name, paymentMethod: method, splits, date: new Date().toLocaleString() };
       setReceipt(r);
       clearCartItems(); setCartOpen(false); resetPayment(); fetchProducts();
-      import("./print").then(m => m.printReceipt(r));
+      printSaleReceipt(r);
     } catch { setMessage("Sale could not be confirmed. Check Bills or sales history before retrying."); }
     finally { endWrite(); }
   };
@@ -506,9 +507,9 @@ export default function POS({ user, onLogout, showBills = false, onSwitchToBills
     setNoteText("");
   };
 
-  const printBill    = (o) => import("./print").then(m => m.printBill(o));
-  const printOrder   = (o) => import("./print").then(m => m.printOrder(o));
-  const printReceipt = ()  => import("./print").then(m => m.printReceipt(receipt));
+  const printBill    = (o) => printBillReceipt(o);
+  const printOrder   = (o) => printOrderReceipt(o);
+  const printReceipt = ()  => printSaleReceipt(receipt);
 
   return (
     <div className="page pos-page">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "./api";
 import { fmtKsh } from "./format";
+import { printBill as printBillReceipt } from "./print";
 import { CheckCircle2, User, ChevronUp, ChevronDown, Printer } from "lucide-react";
 
 export default function ClearedBills() {
@@ -9,7 +10,7 @@ export default function ClearedBills() {
 
   useEffect(() => { api.get("/orders/completed").then(r => setOrders(r.data)).catch(()=>{}); }, []);
 
-  const printBill = (o) => import("./print").then(m => m.printBill(o));
+  const printBill = (o) => printBillReceipt(o);
 
   return (
     <div style={{padding:"14px"}}>

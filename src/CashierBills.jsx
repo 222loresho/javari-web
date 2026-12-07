@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "./api";
 import { fmtKsh } from "./format";
+import { printReceipt as printSaleReceipt } from "./print";
 import { ReceiptText, User, ShoppingCart, LogOut, RefreshCw, Inbox, CreditCard, CheckCircle2, XCircle, X, Banknote, Smartphone, Receipt, Clock, Printer } from "lucide-react";
 
 export default function CashierBills({ user, onLogout, onSwitchToPOS }) {
@@ -50,7 +51,7 @@ export default function CashierBills({ user, onLogout, onSwitchToPOS }) {
     } catch { setMessage("Failed to reject"); }
   };
 
-  const printReceipt = (o) => import("./print").then(m => m.printReceipt({
+  const printReceipt = (o) => printSaleReceipt({
     items: o.items,
     total: o.total,
     amountPaid: o.total,
@@ -59,7 +60,7 @@ export default function CashierBills({ user, onLogout, onSwitchToPOS }) {
     paymentMethod: o.payment_method || "cash",
     splits: o.payment_details || [],
     date: new Date(o.confirmed_at || Date.now()).toLocaleString(),
-  }));
+  });
 
   const methodIcon  = (m) => m==="mpesa"?<Smartphone size={13}/>:m==="card"?<CreditCard size={13}/>:m==="billout"?<Receipt size={13}/>:<Banknote size={13}/>;
   const methodLabel = (m) => m==="mpesa"?"Mpesa":m==="card"?"Card":m==="billout"?"Billout":"Cash";

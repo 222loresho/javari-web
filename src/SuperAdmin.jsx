@@ -200,6 +200,24 @@ export default function SuperAdmin({ user, onLogout }) {
     } catch(e) { toast(e.response?.data?.error||"Failed","error"); }
   };
 
+  const createMarketWithCatalog = async () => {
+    if (!form.name.trim()) return toast("Market name required", "error");
+    const { code, ...payload } = form;
+    try {
+      const created = await api.post("/superadmin/markets", payload);
+      const market = { id: created.data.id, name: form.name.trim() };
+      setShowForm(false); setEditItem(null); setForm(blankMarket()); fetchAll();
+      try {
+        const seeded = await api.post(`/superadmin/markets/${market.id}/products/seed-menu`);
+        toast(`Created ${market.name} with ${seeded.data.added} QR-MENU products at zero stock.`);
+      } catch {
+        toast(`${market.name} was created, but catalog loading failed. Use Load QR-MENU Backbone on its market card.`, "error");
+      }
+    } catch (e) {
+      toast(e.response?.data?.error || "Market creation failed", "error");
+    }
+  };
+
   const deleteMarket = async (id) => {
     const market = markets.find(m => m.id === id);
     const name = market?.name || "this market";
@@ -533,6 +551,7 @@ export default function SuperAdmin({ user, onLogout }) {
                   </div>
                   <div style={{display:"flex",gap:"10px"}}>
                     <button className="sa-btn" onClick={saveMarket} style={{flex:1,justifyContent:"center",background:"rgba(201,168,76,0.15)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.35)"}}>{editItem?"Save Changes":"Create Market"}</button>
+                    {!editItem && <button className="sa-btn" onClick={createMarketWithCatalog} style={{flex:1,justifyContent:"center",background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><Copy size={12}/> Create + Load QR-MENU Backbone</button>}
                     <button className="sa-btn" onClick={()=>{setShowForm(false);setEditItem(null);setForm(blankMarket());}} style={{background:"rgba(255,255,255,0.04)",color:"#94a3b8",border:"1px solid rgba(255,255,255,0.08)"}}>Cancel</button>
                   </div>
                 </div>

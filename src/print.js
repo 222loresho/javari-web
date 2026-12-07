@@ -83,6 +83,35 @@ export function clearPrinterSetupSkip() {
 const line   = (w, c="-") => c.repeat(w);
 const center = (s, w) => " ".repeat(Math.max(0, Math.floor((w - s.length) / 2))) + s;
 const pad    = (l, r, w) => { l = String(l); r = String(r); return l + " ".repeat(Math.max(1, w - l.length - r.length)) + r; };
+const wrapText = (value, width) => {
+  const words = String(value ?? "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let current = "";
+  for (const word of words) {
+    if (word.length > width) {
+      if (current) { lines.push(current); current = ""; }
+      for (let i = 0; i < word.length; i += width) lines.push(word.slice(i, i + width));
+    } else if (!current) current = word;
+    else if (current.length + word.length + 1 <= width) current += ` ${word}`;
+    else { lines.push(current); current = word; }
+  }
+  if (current) lines.push(current);
+  return lines.length ? lines : [""];
+};
+const pairRows = (left, right, width) => {
+  const l = String(left ?? "");
+  const r = String(right ?? "");
+  if (r.length >= width) return [...wrapText(l, width), ...wrapText(r, width)];
+  const leftWidth = Math.max(1, width - r.length - 1);
+  const leftLines = wrapText(l, leftWidth);
+  return [...leftLines.slice(0, -1).map(s => s), pad(leftLines.at(-1), r, width)];
+};
+const itemRows = (item, width) => {
+  const amount = item.subtotal ?? ((Number(item.price) || 0) * (Number(item.quantity) || 0));
+  const rows = pairRows(`  ${item.product_name || "Item"} x${item.quantity ?? 1}`, `KSh ${amount}`, width);
+  if (item.note) rows.push(...wrapText(`    >> ${item.note}`, width));
+  return rows;
+};
 
 export function printBill(order) {
   const p = PAPERS[getPaper()];
@@ -98,7 +127,7 @@ export function printBill(order) {
     pad("Time:", new Date(order.created_at).toLocaleString("en-KE"), w),
     line(w),
     "ITEMS:",
-    ...order.items.flatMap(i => [pad(`  ${i.product_name} x${i.quantity}`, `KSh ${i.subtotal}`, w), ...(i.note ? [`    >> ${i.note}`] : [])]),
+    ...((order.items || []).flatMap(i => itemRows(i, w))),
     line(w),
     pad("TOTAL:", `KSh ${order.total}`, w),
     line(w),
@@ -122,10 +151,10 @@ export function printOrder(order) {
     pad("Time:", new Date(order.created_at || Date.now()).toLocaleString("en-KE"), w),
     line(w),
     "ITEMS:",
-    ...order.items.flatMap(i => [
-      `${i.quantity} x ${i.product_name}`,
-      ...(i.note ? [`    >> ${i.note}`] : []),
-    ]),
+    ...((order.items || []).flatMap(i => [
+      ...wrapText(`${i.quantity ?? 1} x ${i.product_name || "Item"}`, w),
+      ...(i.note ? wrapText(`    >> ${i.note}`, w) : []),
+    ])),
     line(w),
     pad("TOTAL:", `KSh ${order.total}`, w),
     line(w),
@@ -136,13 +165,14 @@ export function printOrder(order) {
   openPrint(rows, p);
 }
 
-export function printReceipt(receipt) {  const p = PAPERS[getPaper()];
+export function printReceipt(receipt) {
+  const p = PAPERS[getPaper()];
   const w = p.chars;
   const splits   = receipt.splits || [];
   const payLines = splits.length > 0
     ? splits.map(s => {
         const label = s.method === "mpesa" ? "Mpesa" : s.method === "card" ? "Card" : s.method === "billout" ? "Billout" : "Cash";
-        return pad(`  ${label}${s.ref ? ` (${s.ref})` : ""}:`, `KSh ${s.amount}`, w);
+        return pairRows(`  ${label}${s.ref ? ` (${s.ref})` : ""}:`, `KSh ${s.amount}`, w);
       })
     : [pad(`  ${receipt.paymentMethod || "Cash"}:`, `KSh ${receipt.amountPaid || receipt.total}`, w)];
 
@@ -151,16 +181,20 @@ export function printReceipt(receipt) {  const p = PAPERS[getPaper()];
     center(STORE.address, w),
     ...(getTillName() ? [center(getTillName(), w)] : []),
     line(w),
-    pad("Cashier:", receipt.cashier || "", w),
+    ...((receipt.reference || receipt.sale_number || receipt.order_number || receipt.id)
+      ? pairRows("Reference:", receipt.reference || receipt.sale_number || receipt.order_number || receipt.id, w)
+      : []),
+    ...pairRows("Cashier:", receipt.cashier || "", w),
     pad("Date:", (receipt.date || new Date().toLocaleString()).split(",")[0], w),
     pad("Time:", (receipt.date || "").split(",")[1]?.trim() || "", w),
     line(w),
     "ITEMS:",
-    ...receipt.items.flatMap(i => [pad(`  ${i.product_name} x${i.quantity}`, `KSh ${i.subtotal}`, w), ...(i.note ? [`    >> ${i.note}`] : [])]),
+    ...((receipt.items || []).flatMap(i => itemRows(i, w))),
     line(w),
     pad("TOTAL:", `KSh ${receipt.total}`, w),
     "PAYMENT:",
-    ...payLines,
+    ...payLines.flat(),
+    ...(receipt.change != null ? pairRows("CHANGE:", `KSh ${receipt.change}`, w) : []),
     line(w),
     center("Thank you for visiting Javari!", w),
     center("We hope to see you again soon.", w),

@@ -19,32 +19,39 @@ export default function useSessionTimeout(onTimeout, minutes = 30, enabled = tru
       onTimeoutRef.current();
     };
 
+    const scheduleDeadline = () => {
+      if (timer) clearTimeout(timer);
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) expire();
+      else timer = setTimeout(checkDeadline, remaining);
+    };
+
     const reset = () => {
       if (expired) return;
+      if (document.visibilityState !== "visible") return;
       deadline = Date.now() + timeoutMs;
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(expire, timeoutMs);
+      scheduleDeadline();
     };
 
     const checkDeadline = () => {
-      if (document.visibilityState !== "visible" || expired) return;
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) expire();
-      else {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(expire, remaining);
-      }
+      if (expired || deadline === 0) return;
+      if (Date.now() >= deadline) expire();
+      else if (document.visibilityState === "visible") scheduleDeadline();
     };
 
-    const events = ["mousedown","mousemove","keydown","touchstart","scroll","click"];
+    const events = ["pointerdown", "pointermove", "keydown", "touchstart", "wheel", "click"];
     events.forEach(e => window.addEventListener(e, reset, { passive: true }));
     document.addEventListener("visibilitychange", checkDeadline);
+    window.addEventListener("focus", checkDeadline);
+    window.addEventListener("pageshow", checkDeadline);
     reset();
 
     return () => {
       if (timer) clearTimeout(timer);
       events.forEach(e => window.removeEventListener(e, reset));
       document.removeEventListener("visibilitychange", checkDeadline);
+      window.removeEventListener("focus", checkDeadline);
+      window.removeEventListener("pageshow", checkDeadline);
     };
   }, [enabled, minutes]);
 }
