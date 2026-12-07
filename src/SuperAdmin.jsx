@@ -222,6 +222,16 @@ export default function SuperAdmin({ user, onLogout }) {
     catch { toast("Failed","error"); }
   };
 
+  const seedCatalog = async (target) => {
+    if (!window.confirm(`Load the 55-item QR-MENU backbone into ${target.name}? Existing matching products will be kept; new products start at zero stock.`)) return;
+    try {
+      const r = await api.post(`/superadmin/markets/${target.id}/products/seed-menu`);
+      toast(`Loaded ${r.data.added} QR-MENU products into ${target.name}; existing matches were kept.`);
+    } catch (e) {
+      toast(e.response?.data?.error || "Could not load the QR-MENU catalog", "error");
+    }
+  };
+
   const recordPayment = async (m) => {
     const today    = new Date();
     const nextDate = new Date(today.getFullYear(), today.getMonth()+1, today.getDate());
@@ -618,6 +628,7 @@ export default function SuperAdmin({ user, onLogout }) {
                     {/* Actions */}
                     <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
                       <button className="sa-btn" onClick={()=>startEdit(m)} style={{background:"rgba(255,255,255,0.04)",color:"#94a3b8",border:"1px solid rgba(255,255,255,0.08)"}}><Pencil size={12}/> Edit</button>
+                      <button className="sa-btn" onClick={()=>seedCatalog(m)} style={{background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><Copy size={12}/> Load QR-MENU Backbone</button>
                       <button className="sa-btn" onClick={()=>recordPayment(m)} style={{background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><CreditCard size={12}/> Record Payment</button>
                       <button className="sa-btn" onClick={()=>clearTables(m)} style={{background:"rgba(248,113,113,0.08)",color:"#f87171",border:"1px solid rgba(248,113,113,0.15)"}}><Eraser size={12}/> Clear Tables</button>
                       {m.status!=="active"    && <button className="qbtn" onClick={()=>quickStatus(m,"active")}    style={{background:"rgba(74,222,128,0.1)",color:"#4ade80",borderColor:"rgba(74,222,128,0.2)"}}><CheckCircle2 size={12}/> Activate</button>}
