@@ -210,7 +210,7 @@ export default function SuperAdmin({ user, onLogout }) {
 
   const clearTables = async (m) => {
     const where = m ? `${m.name}` : "all venues";
-    if (!window.confirm(`Clear every open table in ${where}?\n\nPending and submitted table orders are deleted. Paid sales are kept.`)) return;
+    if (!window.confirm(`Clear all tables and bills in ${where}?\n\nAll table orders and recorded sales, including paid bills, will be permanently deleted.`)) return;
     try {
       const r = await api.post("/superadmin/orders/clear", m ? { market_id: m.id } : {});
       toast(r.data.message);
