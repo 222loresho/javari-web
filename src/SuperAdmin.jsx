@@ -647,7 +647,7 @@ export default function SuperAdmin({ user, onLogout }) {
                     {/* Actions */}
                     <div style={{display:"flex",gap:"8px",flexWrap:"wrap",alignItems:"center"}}>
                       <button className="sa-btn" onClick={()=>startEdit(m)} style={{background:"rgba(255,255,255,0.04)",color:"#94a3b8",border:"1px solid rgba(255,255,255,0.08)"}}><Pencil size={12}/> Edit</button>
-                      <button className="sa-btn" onClick={()=>seedCatalog(m)} style={{background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><Copy size={12}/> Sync GitHub QR-MENU</button>
+                      <button className="sa-btn" onClick={()=>seedCatalog(m)} style={{background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><Copy size={12}/> Sync Menu Backbone</button>
                       <button className="sa-btn" onClick={()=>recordPayment(m)} style={{background:"rgba(201,168,76,0.1)",color:"#c9a84c",border:"1px solid rgba(201,168,76,0.25)"}}><CreditCard size={12}/> Record Payment</button>
                       <button className="sa-btn" onClick={()=>clearTables(m)} style={{background:"rgba(248,113,113,0.08)",color:"#f87171",border:"1px solid rgba(248,113,113,0.15)"}}><Eraser size={12}/> Clear Tables</button>
                       {m.status!=="active"    && <button className="qbtn" onClick={()=>quickStatus(m,"active")}    style={{background:"rgba(74,222,128,0.1)",color:"#4ade80",borderColor:"rgba(74,222,128,0.2)"}}><CheckCircle2 size={12}/> Activate</button>}

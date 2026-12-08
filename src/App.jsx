@@ -24,7 +24,7 @@ export default function App() {
     setUser(u);
     setView(u.role === "super_admin" ? "default" : "pos");
   };
-  const TIMEOUT_MINUTES = 2.5;
+  const TIMEOUT_MINUTES = user?.role === "super_admin" ? 1.5 : 2.5;
   useSessionTimeout(() => {
     handleLogout();
     alert("You have been logged out due to inactivity.");
