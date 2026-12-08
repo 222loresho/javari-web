@@ -1,1 +1,153 @@
-if(!self.define){let e,s={};const n=(n,i)=>(n=new URL(n+".js",i).href,s[n]||new Promise(s=>{if("document"in self){const e=document.createElement("script");e.src=n,e.onload=s,document.head.appendChild(e)}else e=n,importScripts(n),s()}).then(()=>{let e=s[n];if(!e)throw new Error(`Module ${n} didn’t register its module`);return e}));self.define=(i,r)=>{const l=e||("document"in self?document.currentScript.src:"")||location.href;if(s[l])return;let o={};const u=e=>n(e,l),a={module:{uri:l},exports:o,require:u};s[l]=Promise.all(i.map(e=>a[e]||u(e))).then(e=>(r(...e),o))}}define(["./workbox-dcde9eb3"],function(e){"use strict";self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"registerSW.js",revision:"e8ad2c6c74d451817422515b593f5396"},{url:"index.html",revision:"7682eae43257cccaaa2a03ddfd7b73d7"},{url:"assets/UserManagement-CyU4PPNP.js",revision:null},{url:"assets/user-plus-CAKNRXfS.js",revision:null},{url:"assets/SuperAdmin-Bpr7FvKO.js",revision:null},{url:"assets/RevenueChart-YmMYRteG.js",revision:null},{url:"assets/MenuQR-BnJmj2cU.js",revision:null},{url:"assets/Manager-Ciz8XkEg.js",revision:null},{url:"assets/LowStock-rHEnvIWM.js",revision:null},{url:"assets/index-DPHzxnoV.css",revision:null},{url:"assets/index-CqYZZyE2.js",revision:null},{url:"assets/DailyReport-Dm4lWplf.js",revision:null},{url:"assets/copy-BnmW8oI0.js",revision:null},{url:"assets/ClearedBills-CT-M3CWZ.js",revision:null},{url:"assets/chevron-up-DlMLGpld.js",revision:null},{url:"app-icon-192.png",revision:"85a9390f92bfa5b9b54bd4274aca6ce5"},{url:"app-icon-512.png",revision:"8c3a2efdf6476e65e3d79b516e4fbf55"},{url:"app-icon-maskable-512.png",revision:"c645e17367a7692760936a35617b4801"},{url:"favicon.svg",revision:"760cf7fc844e8f942248b8c9deb3878a"},{url:"logo.svg",revision:"87ba790a78c173ad9c7306dbc924e454"},{url:"manifest.webmanifest",revision:"de8f1e329d1cf0ee98693af295a4df01"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("index.html"))),e.registerRoute(/^https:\/\/api\.qrserver\.com\/.*/i,new e.CacheFirst({cacheName:"qr-codes",plugins:[new e.ExpirationPlugin({maxEntries:20,maxAgeSeconds:2592e3})]}),"GET")});
+/**
+ * Copyright 2018 Google Inc. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// If the loader is already loaded, just stop.
+if (!self.define) {
+  let registry = {};
+
+  // Used for `eval` and `importScripts` where we can't get script URL by other means.
+  // In both cases, it's safe to use a global var because those functions are synchronous.
+  let nextDefineUri;
+
+  const singleRequire = (uri, parentUri) => {
+    uri = new URL(uri + ".js", parentUri).href;
+    return registry[uri] || (
+      
+        new Promise(resolve => {
+          if ("document" in self) {
+            const script = document.createElement("script");
+            script.src = uri;
+            script.onload = resolve;
+            document.head.appendChild(script);
+          } else {
+            nextDefineUri = uri;
+            importScripts(uri);
+            resolve();
+          }
+        })
+      
+      .then(() => {
+        let promise = registry[uri];
+        if (!promise) {
+          throw new Error(`Module ${uri} didn’t register its module`);
+        }
+        return promise;
+      })
+    );
+  };
+
+  self.define = (depsNames, factory) => {
+    const uri = nextDefineUri || ("document" in self ? document.currentScript.src : "") || location.href;
+    if (registry[uri]) {
+      // Module is already loading or loaded.
+      return;
+    }
+    let exports = {};
+    const require = depUri => singleRequire(depUri, uri);
+    const specialDeps = {
+      module: { uri },
+      exports,
+      require
+    };
+    registry[uri] = Promise.all(depsNames.map(
+      depName => specialDeps[depName] || require(depName)
+    )).then(deps => {
+      factory(...deps);
+      return exports;
+    });
+  };
+}
+define(['./workbox-25613826'], (function (workbox) { 'use strict';
+
+  self.skipWaiting();
+  workbox.clientsClaim();
+  /**
+   * The precacheAndRoute() method efficiently caches and responds to
+   * requests for URLs in the manifest.
+   * See https://goo.gl/S9QRab
+   */
+  workbox.precacheAndRoute([{
+    "url": "registerSW.js",
+    "revision": "e8ad2c6c74d451817422515b593f5396"
+  }, {
+    "url": "index.html",
+    "revision": "69a79d41535c9eb92284755b6ee38f37"
+  }, {
+    "url": "assets/user-plus-CyqvhnWV.js",
+    "revision": null
+  }, {
+    "url": "assets/index-hDHrmbzy.css",
+    "revision": null
+  }, {
+    "url": "assets/index-BAOAbdoc.js",
+    "revision": null
+  }, {
+    "url": "assets/copy-DMZz5w0S.js",
+    "revision": null
+  }, {
+    "url": "assets/chevron-up-D9iPglmH.js",
+    "revision": null
+  }, {
+    "url": "assets/UserManagement-CfJGIQWF.js",
+    "revision": null
+  }, {
+    "url": "assets/SuperAdmin-COkvhyJ9.js",
+    "revision": null
+  }, {
+    "url": "assets/RevenueChart-UHIBnaRB.js",
+    "revision": null
+  }, {
+    "url": "assets/MenuQR-BSDRpyum.js",
+    "revision": null
+  }, {
+    "url": "assets/Manager-DqjYcQ_o.js",
+    "revision": null
+  }, {
+    "url": "assets/LowStock-DdsohmAc.js",
+    "revision": null
+  }, {
+    "url": "assets/DailyReport-BExtiKPr.js",
+    "revision": null
+  }, {
+    "url": "assets/ClearedBills-CNjenFKQ.js",
+    "revision": null
+  }, {
+    "url": "app-icon-192.png",
+    "revision": "85a9390f92bfa5b9b54bd4274aca6ce5"
+  }, {
+    "url": "app-icon-512.png",
+    "revision": "8c3a2efdf6476e65e3d79b516e4fbf55"
+  }, {
+    "url": "app-icon-maskable-512.png",
+    "revision": "c645e17367a7692760936a35617b4801"
+  }, {
+    "url": "favicon.svg",
+    "revision": "760cf7fc844e8f942248b8c9deb3878a"
+  }, {
+    "url": "logo.svg",
+    "revision": "87ba790a78c173ad9c7306dbc924e454"
+  }, {
+    "url": "manifest.webmanifest",
+    "revision": "de8f1e329d1cf0ee98693af295a4df01"
+  }], {});
+  workbox.cleanupOutdatedCaches();
+  workbox.registerRoute(new workbox.NavigationRoute(workbox.createHandlerBoundToURL("index.html")));
+  workbox.registerRoute(/^https:\/\/api\.qrserver\.com\/.*/i, new workbox.CacheFirst({
+    "cacheName": "qr-codes",
+    plugins: [new workbox.ExpirationPlugin({
+      maxEntries: 20,
+      maxAgeSeconds: 2592000
+    })]
+  }), 'GET');
+
+}));
